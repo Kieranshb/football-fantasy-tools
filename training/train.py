@@ -5,8 +5,8 @@
 
 Reads the league's scoring and lineup slots from Sleeper, downloads nflverse
 stats (cached in training/data), scores every season since 2003 under those
-rules, tests the model on seasons it hasn't seen, then writes model.json and
-history.csv to models/<league id>, where the Go tool finds them by itself.
+rules, tests the model on seasons it hasn't seen, then writes model.json,
+history.csv and backtest.csv to models/<league id>, where the Go tool finds them by itself.
 
 Without --league it rebuilds the default model embedded in the tool: 12 teams,
 superflex, half PPR, tight end premium, 6-point passing touchdowns and points
@@ -235,7 +235,7 @@ def blends(d, season, column):
     seen = d[d.season.isin(SNAPSHOTS)].copy()
     seen["value"] = [values.get(k, 0) for k in zip(seen.player_id, seen.season)]  # unranked = 0
     print("\nBlending in expert values (each season scored by a blend fitted on the others):")
-    out = {p: {} for p in POS}
+    out, past = {p: {} for p in POS}, []
     for lab, h in LABELS.items():
         for pos in POS:
             e = seen[(seen.pos == pos) & seen[lab].notna()].copy()
@@ -251,7 +251,10 @@ def blends(d, season, column):
                 experts[i] = Logit(x.loc[~i, only], e[lab][~i], 1)(x.loc[i, only])
             print(f"  {lab:8s}{pos}  n={len(e):4d}  model {score(e[lab], e.p)}   experts {score(e[lab], experts)}   blend {score(e[lab], both)}")
             out[pos][lab] = Logit(x, e[lab], 1)
-    return out
+            if lab == "start1":
+                past.append(pd.DataFrame({"season": e.season + 1, "gsis_id": e.player_id, "name": e.player_display_name, "pos": pos,
+                                          "next_year": both.round(4), "starter": e[lab].astype(int)}))
+    return out, pd.concat(past).sort_values(["season", "gsis_id"])
 
 
 def rookies(d, season):
@@ -293,7 +296,8 @@ def main():
     model = {"season": season, "teams": league.teams, "slots": league.slots, "starters": starters, "stars": stars, "peak": PEAK,
              "sleeper_scoring": league.sleeper, "scoring": league.scoring, "rec_bonus": league.rec_bonus, "positions": {}, "rookies": rookies(d, season)}
     column = "value_2qb" if league.slots.count("QB") + league.slots.count("SUPER_FLEX") > 1 else "value_1qb"
-    blend = blends(d, season, column)
+    blend, past = blends(d, season, column)
+    past.to_csv(os.path.join(out, "backtest.csv"), index=False)  # for the website's report card
     model["blend"] = {p: {k: m.export(["model", "log_value", "value"]) for k, m in b.items()} for p, b in blend.items()}
     now = d[d.season == season].copy()
     now["value"] = np.random.default_rng(1).integers(0, 10, len(now)) * 1000.0  # only used to test the Go port

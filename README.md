@@ -81,6 +81,29 @@ The board is `internal/prospects/2027.csv`: the average rank across three superf
 
 A trade is fair when the sides are within 8%. In a two-for-one, whoever gives up the best player should get 25% extra; that figure is a rule of thumb. Ideas only include deals that help you without hurting the other team. Name picks by round (`2027 1st`) or slot (`2027 1.04`). The prices suit superflex leagues.
 
+## The server
+
+`cmd/server` keeps a daily history in Postgres and serves it as JSON, ready for a website. It's early: there are no pages yet.
+
+You need [Docker](https://docs.docker.com/get-docker/). Create a file called `.env` next to `compose.yaml`:
+
+```
+SLEEPER_USER=yourname
+```
+
+Then run `docker compose up --build`. The first run loads past data, which takes a few minutes: expert prices since 2020, every past week of your league's rosters, and how the model did in seasons it hadn't seen. After that it collects once a day while it's running.
+
+| Address | What it returns |
+|---|---|
+| `localhost:8080/api/movers?days=30` | Players gaining and losing value, marked as yours, taken or a free agent |
+| `localhost:8080/api/teams` | Every team's total value over time. Players only: past pick ownership isn't available |
+| `localhost:8080/api/report-card` | What the model said against what happened |
+| `localhost:8080/healthz` | Whether it's up |
+
+Optional settings for `.env`: `SLEEPER_LEAGUE` if you're in several leagues, `SITE_PASSWORD` to require a password, and `DB_PASSWORD`. **Set both passwords before putting it anywhere other people can reach.** The history lives in a Docker volume, and `docker compose down -v` deletes it.
+
+To run the database tests, point `TEST_DATABASE_URL` at a throwaway Postgres; they wipe it.
+
 ## The outlook model
 
 **The question it answers:** will this player have a *starter season*? That means 8+ games at a points-per-game inside the league's top 24 QBs, 33 RBs, 46 WRs or 16 TEs, which is how many a 12-team superflex league really starts. With your own model, those numbers come from your league's slots.
@@ -174,6 +197,9 @@ internal/prospects   rookie board (CSV)
 internal/outlook     three-year forecast model
 internal/trade       trade values, ideas and verdicts
 training/train.py    trains and tests that model
+cmd/server           daily collector and JSON API
+internal/store       Postgres schema and queries
+internal/web         the API
 internal/model       adjustments and defense-vs-position
 internal/lineup      slot eligibility and Hungarian solver (checked against brute force)
 internal/fetch       HTTP with a disk cache

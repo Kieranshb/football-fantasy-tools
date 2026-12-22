@@ -1,0 +1,29 @@
+# Runs the app and its database on your computer: docker compose up --build
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: fantasy
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-only}
+      POSTGRES_DB: fantasy
+    volumes:
+      - history:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fantasy"]
+      interval: 5s
+      retries: 10
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://fantasy:${DB_PASSWORD:-local-only}@db:5432/fantasy?sslmode=disable
+      SLEEPER_USER: ${SLEEPER_USER:?put SLEEPER_USER=yourname in a file called .env}
+      SLEEPER_LEAGUE: ${SLEEPER_LEAGUE:-}
+      SITE_PASSWORD: ${SITE_PASSWORD:-}
+    ports:
+      - "127.0.0.1:8080:8080" # this computer only
+    restart: unless-stopped
+volumes:
+  history: # docker compose down -v deletes it

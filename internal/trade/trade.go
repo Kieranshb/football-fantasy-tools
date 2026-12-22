@@ -63,6 +63,9 @@ func ParseValues(b []byte) (Values, error) {
 	return v, nil
 }
 
+// Picks lists pick prices by name, such as "2027 1.04" or "2027 1 mid".
+func (v Values) Picks() map[string]float64 { return v.pick }
+
 // Pick prices a pick by its slot if known, else by which third of the round
 // it's in, else as a middle pick.
 func (v Values) Pick(p analysis.Pick, teams int) float64 {

@@ -59,6 +59,7 @@ type League struct {
 	RosterPositions []string           `json:"roster_positions"`
 	ScoringSettings map[string]float64 `json:"scoring_settings"`
 	Settings        LeagueSettings     `json:"settings"`
+	Previous        string             `json:"previous_league_id"` // last season's ID
 }
 
 func (l League) SeasonYear() int { y, _ := strconv.Atoi(l.Season); return y }
@@ -171,6 +172,18 @@ func (c *Client) League(ctx context.Context, leagueID string) (League, error) {
 	var l League
 	err := c.F.GetJSON(ctx, c.Base+"/v1/league/"+leagueID, time.Hour, &l)
 	return l, err
+}
+
+// Week is one team's roster as it stood in a past week.
+type Week struct {
+	RosterID int      `json:"roster_id"`
+	Players  []string `json:"players"`
+}
+
+func (c *Client) Matchups(ctx context.Context, leagueID string, week int) ([]Week, error) {
+	var ws []Week
+	err := c.F.GetJSON(ctx, fmt.Sprintf("%s/v1/league/%s/matchups/%d", c.Base, leagueID, week), 0, &ws)
+	return ws, err
 }
 
 // Rosters are never cached: starters change right up to kickoff.

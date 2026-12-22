@@ -291,6 +291,7 @@ type team struct {
 	league  sleeper.League
 	rosters []sleeper.Roster
 	mine    *sleeper.Roster
+	state   sleeper.State
 	nflWeek int // the week Sleeper says it is; earlier weeks are final
 }
 
@@ -309,7 +310,7 @@ func loadTeam(ctx context.Context, opt *Options, d Deps) (*team, error) {
 			opt.Week = st.DisplayWeek
 		}
 	}
-	t := &team{nflWeek: st.Week}
+	t := &team{state: st, nflWeek: st.Week}
 	if opt.Season < st.Season {
 		t.nflWeek = 99 // a past season is all final
 	}

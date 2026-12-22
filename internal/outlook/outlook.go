@@ -33,6 +33,9 @@ var modelJSON []byte
 //go:embed history.csv
 var historyCSV []byte
 
+//go:embed backtest.csv
+var backtestCSV []byte
+
 type logit struct {
 	Intercept float64            `json:"intercept"`
 	Weights   map[string]float64 `json:"weights"`
@@ -60,13 +63,14 @@ type Model struct {
 	Rookies   map[string]map[string]logit `json:"rookies"`
 	Blend     map[string]map[string]logit `json:"blend"` // how to mix in expert values
 
-	history []byte
+	history  []byte
+	backtest []byte
 }
 
 // Load reads a model that train.py wrote to dir, or the built-in one if dir is
 // empty.
 func Load(dir string) (*Model, error) {
-	m, raw := Model{history: historyCSV}, modelJSON
+	m, raw := Model{history: historyCSV, backtest: backtestCSV}, modelJSON
 	if dir != "" {
 		var err error
 		if raw, err = os.ReadFile(filepath.Join(dir, "model.json")); err != nil {
@@ -75,6 +79,7 @@ func Load(dir string) (*Model, error) {
 		if m.history, err = os.ReadFile(filepath.Join(dir, "history.csv")); err != nil {
 			return nil, err
 		}
+		m.backtest, _ = os.ReadFile(filepath.Join(dir, "backtest.csv")) // older models don't have one
 	}
 	if err := json.Unmarshal(raw, &m); err != nil {
 		return nil, fmt.Errorf("outlook model: %w", err)
@@ -205,10 +210,7 @@ func (m *Model) Predict(stats []byte, extra map[string]bio) (map[string]Outlook,
 	}
 	out := map[string]Outlook{}
 	for _, r := range t.rows {
-		id, pos, games := t.str(r, "player_id"), t.str(r, "position"), t.num(r, "games")
-		if pos == "FB" || pos == "HB" {
-			pos = "RB"
-		}
+		id, pos, games := t.str(r, "player_id"), position(t.str(r, "position")), t.num(r, "games")
 		b, known := bios[id]
 		models := m.Positions[pos]
 		if models == nil || !known || games == 0 {
@@ -225,13 +227,25 @@ func (m *Model) Predict(stats []byte, extra map[string]bio) (map[string]Outlook,
 	return out, nil
 }
 
-// features must match features() in training/train.py.
-func (m *Model) features(t table, r []string, pos string, gfrac float64, b bio) map[string]float64 {
-	games := t.num(r, "games")
-	fp := 0.0
+func position(p string) string {
+	if p == "FB" || p == "HB" {
+		return "RB"
+	}
+	return p
+}
+
+func (m *Model) points(t table, r []string, pos string) float64 {
+	fp := m.RecBonus[pos] * t.num(r, "receptions")
 	for c, w := range m.Scoring {
 		fp += w * t.num(r, c)
 	}
+	return fp
+}
+
+// features must match features() in training/train.py.
+func (m *Model) features(t table, r []string, pos string, gfrac float64, b bio) map[string]float64 {
+	games := t.num(r, "games")
+	fp := m.points(t, r, pos)
 	opp := t.num(r, "carries")
 	last := t.num(r, "target_share")
 	if pos == "QB" {
@@ -240,7 +254,6 @@ func (m *Model) features(t table, r []string, pos string, gfrac float64, b bio) 
 	} else {
 		opp += t.num(r, "targets")
 	}
-	fp += m.RecBonus[pos] * t.num(r, "receptions")
 	opp /= games
 	rating := fp / (games + 1.5)
 	exp := float64(max(0, m.Season-b.rookie))

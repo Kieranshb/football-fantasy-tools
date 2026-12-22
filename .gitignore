@@ -6,3 +6,8 @@
 /training/data
 __pycache__/
 /sleeper-lineup
+
+# Settings and passwords
+.env
+
+/server
