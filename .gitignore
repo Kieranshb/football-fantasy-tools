@@ -1,0 +1,8 @@
+# Your own output: saved reports, and models trained for your league
+/reports/
+/models/
+
+# Downloaded and built files
+/training/data/
+__pycache__/
+/sleeper-lineup
