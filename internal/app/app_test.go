@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/espn"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/fetch"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/model"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/sleeper"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/weather"
+	"github.com/Kieranshb/football-fantasy-tools/internal/espn"
+	"github.com/Kieranshb/football-fantasy-tools/internal/fetch"
+	"github.com/Kieranshb/football-fantasy-tools/internal/model"
+	"github.com/Kieranshb/football-fantasy-tools/internal/sleeper"
+	"github.com/Kieranshb/football-fantasy-tools/internal/weather"
 )
 
 // Thursday night game (DAL@DET) has kicked off; Sunday games haven't.

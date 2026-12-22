@@ -7,9 +7,9 @@ import (
 	"math"
 	"sort"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/lineup"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/scoring"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/sleeper"
+	"github.com/Kieranshb/football-fantasy-tools/internal/lineup"
+	"github.com/Kieranshb/football-fantasy-tools/internal/scoring"
+	"github.com/Kieranshb/football-fantasy-tools/internal/sleeper"
 )
 
 const recentGames = 4 // "lately" means a player's last four games

@@ -6,9 +6,9 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/analysis"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/app"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/trade"
+	"github.com/Kieranshb/football-fantasy-tools/internal/analysis"
+	"github.com/Kieranshb/football-fantasy-tools/internal/app"
+	"github.com/Kieranshb/football-fantasy-tools/internal/trade"
 )
 
 // RenderGaps prints how each position group compares with the league.

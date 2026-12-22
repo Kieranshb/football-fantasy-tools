@@ -1,4 +1,4 @@
-# nfl-fantasy-tools
+# football-fantasy-tools
 
 Command-line tools for running a [Sleeper](https://sleeper.com) fantasy football team, built with dynasty leagues in mind. They read your league's own scoring and lineup slots, so the advice fits your format rather than generic PPR.
 
@@ -16,8 +16,8 @@ You only need your Sleeper username: no password, no API key. The tool only read
 You need [Go](https://go.dev/dl/) 1.24 or newer.
 
 ```sh
-git clone https://github.com/Kieranshb/nfl-fantasy-tools.git
-cd nfl-fantasy-tools
+git clone https://github.com/Kieranshb/football-fantasy-tools.git
+cd football-fantasy-tools
 go build -o sleeper-lineup ./cmd/sleeper-lineup
 
 export SLEEPER_USER=yourname      # or pass -user yourname each time

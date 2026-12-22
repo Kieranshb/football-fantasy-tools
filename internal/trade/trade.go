@@ -14,8 +14,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/analysis"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/lineup"
+	"github.com/Kieranshb/football-fantasy-tools/internal/analysis"
+	"github.com/Kieranshb/football-fantasy-tools/internal/lineup"
 )
 
 const (

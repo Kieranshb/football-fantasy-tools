@@ -6,7 +6,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/app"
+	"github.com/Kieranshb/football-fantasy-tools/internal/app"
 )
 
 // RenderOutlook prints the three-year forecasts.

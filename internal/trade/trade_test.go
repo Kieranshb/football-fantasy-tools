@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/analysis"
+	"github.com/Kieranshb/football-fantasy-tools/internal/analysis"
 )
 
 const sample = `{"source":"x","players":[

@@ -11,12 +11,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/espn"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/lineup"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/model"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/scoring"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/sleeper"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/weather"
+	"github.com/Kieranshb/football-fantasy-tools/internal/espn"
+	"github.com/Kieranshb/football-fantasy-tools/internal/lineup"
+	"github.com/Kieranshb/football-fantasy-tools/internal/model"
+	"github.com/Kieranshb/football-fantasy-tools/internal/scoring"
+	"github.com/Kieranshb/football-fantasy-tools/internal/sleeper"
+	"github.com/Kieranshb/football-fantasy-tools/internal/weather"
 )
 
 type Options struct {

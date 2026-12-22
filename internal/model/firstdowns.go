@@ -3,7 +3,7 @@ package model
 import (
 	"math"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/sleeper"
+	"github.com/Kieranshb/football-fantasy-tools/internal/sleeper"
 )
 
 // Sleeper's projected first downs are a placeholder: exactly yards / 10. That

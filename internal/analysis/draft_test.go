@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/prospects"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/sleeper"
+	"github.com/Kieranshb/football-fantasy-tools/internal/prospects"
+	"github.com/Kieranshb/football-fantasy-tools/internal/sleeper"
 )
 
 // A finished 12-team season: six teams made the playoffs and team 12 won it all.

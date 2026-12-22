@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/sleeper"
+	"github.com/Kieranshb/football-fantasy-tools/internal/sleeper"
 )
 
 // Add is a free agent worth considering.

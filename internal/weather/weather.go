@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/fetch"
+	"github.com/Kieranshb/football-fantasy-tools/internal/fetch"
 )
 
 const DefaultBaseURL = "https://api.open-meteo.com/v1/forecast"

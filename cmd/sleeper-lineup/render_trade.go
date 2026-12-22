@@ -5,8 +5,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/app"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/trade"
+	"github.com/Kieranshb/football-fantasy-tools/internal/app"
+	"github.com/Kieranshb/football-fantasy-tools/internal/trade"
 )
 
 // RenderTrade prints one judged trade or a list of ideas.

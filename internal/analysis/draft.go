@@ -3,8 +3,8 @@ package analysis
 import (
 	"sort"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/prospects"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/sleeper"
+	"github.com/Kieranshb/football-fantasy-tools/internal/prospects"
+	"github.com/Kieranshb/football-fantasy-tools/internal/sleeper"
 )
 
 // Pick is one rookie pick. Slot is 0 for drafts too far off to project.

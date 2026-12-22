@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/lineup"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/outlook"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/sleeper"
+	"github.com/Kieranshb/football-fantasy-tools/internal/lineup"
+	"github.com/Kieranshb/football-fantasy-tools/internal/outlook"
+	"github.com/Kieranshb/football-fantasy-tools/internal/sleeper"
 )
 
 type OutlookRow struct {

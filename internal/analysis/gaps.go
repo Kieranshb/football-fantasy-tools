@@ -4,7 +4,7 @@ import (
 	"math"
 	"sort"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/sleeper"
+	"github.com/Kieranshb/football-fantasy-tools/internal/sleeper"
 )
 
 // Position compares one position group with the rest of the league. Ranks run

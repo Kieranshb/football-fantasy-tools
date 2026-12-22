@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/app"
+	"github.com/Kieranshb/football-fantasy-tools/internal/app"
 )
 
 func TestRender(t *testing.T) {

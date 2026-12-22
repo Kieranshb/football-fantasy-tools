@@ -12,8 +12,8 @@ import (
 	"math"
 	"strings"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/espn"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/weather"
+	"github.com/Kieranshb/football-fantasy-tools/internal/espn"
+	"github.com/Kieranshb/football-fantasy-tools/internal/weather"
 )
 
 type Weights struct {

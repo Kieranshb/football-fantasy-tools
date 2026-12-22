@@ -1,8 +1,8 @@
 package model
 
 import (
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/scoring"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/sleeper"
+	"github.com/Kieranshb/football-fantasy-tools/internal/scoring"
+	"github.com/Kieranshb/football-fantasy-tools/internal/sleeper"
 )
 
 // DvP is "defense vs position": how many league-scored fantasy points each

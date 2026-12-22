@@ -7,11 +7,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/analysis"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/lineup"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/outlook"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/sleeper"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/trade"
+	"github.com/Kieranshb/football-fantasy-tools/internal/analysis"
+	"github.com/Kieranshb/football-fantasy-tools/internal/lineup"
+	"github.com/Kieranshb/football-fantasy-tools/internal/outlook"
+	"github.com/Kieranshb/football-fantasy-tools/internal/sleeper"
+	"github.com/Kieranshb/football-fantasy-tools/internal/trade"
 )
 
 type TradeReport struct {

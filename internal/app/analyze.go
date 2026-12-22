@@ -6,11 +6,11 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/analysis"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/model"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/prospects"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/scoring"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/sleeper"
+	"github.com/Kieranshb/football-fantasy-tools/internal/analysis"
+	"github.com/Kieranshb/football-fantasy-tools/internal/model"
+	"github.com/Kieranshb/football-fantasy-tools/internal/prospects"
+	"github.com/Kieranshb/football-fantasy-tools/internal/scoring"
+	"github.com/Kieranshb/football-fantasy-tools/internal/sleeper"
 )
 
 // TeamReport is the roster-building view behind the gaps and adds commands.

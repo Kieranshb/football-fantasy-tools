@@ -4,8 +4,8 @@ import (
 	"math"
 	"testing"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/scoring"
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/sleeper"
+	"github.com/Kieranshb/football-fantasy-tools/internal/scoring"
+	"github.com/Kieranshb/football-fantasy-tools/internal/sleeper"
 )
 
 func TestFirstDowns(t *testing.T) {

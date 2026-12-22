@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Kieranshb/nfl-fantasy-tools/internal/fetch"
+	"github.com/Kieranshb/football-fantasy-tools/internal/fetch"
 )
 
 const DefaultBaseURL = "https://api.sleeper.app"
