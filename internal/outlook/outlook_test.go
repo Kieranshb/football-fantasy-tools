@@ -45,6 +45,11 @@ func TestMatchesPython(t *testing.T) {
 				t.Errorf("%s %s: off by %.5f", id, name, d)
 			}
 		}
+		for _, l := range labels {
+			if d := m.blend(o.Pos, l, o.p[l], want.num(r, "value")) - want.num(r, "b_"+l); math.Abs(d) > 1e-4 {
+				t.Errorf("%s blended %s: off by %.5f", id, l, d)
+			}
+		}
 	}
 }
 

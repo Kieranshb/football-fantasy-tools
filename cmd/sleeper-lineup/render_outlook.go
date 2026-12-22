@@ -45,5 +45,6 @@ func RenderOutlook(out io.Writer, r *app.OutlookReport) {
 	}
 	fmt.Fprintln(out, "\nNEXT YR: chance of a starter season next year. YEARS/3: expected starter seasons in the next three.")
 	fmt.Fprintln(out, "STAR: chance of at least one top-tier season in three years.")
+	fmt.Fprintln(out, "Forecasts blend stats with expert values. MODEL ranks by stats alone, so you can see where they disagree.")
 	warnings(out, r.Warnings)
 }

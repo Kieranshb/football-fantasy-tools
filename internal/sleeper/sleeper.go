@@ -42,6 +42,7 @@ type LeagueSettings struct {
 	TaxiSlots int `json:"taxi_slots"`
 
 	DraftRounds          int `json:"draft_rounds"`
+	TradeDeadline        int `json:"trade_deadline"` // week; 99 = none
 	ReserveSlots         int `json:"reserve_slots"`
 	ReserveAllowOut      int `json:"reserve_allow_out"`
 	ReserveAllowDoubtful int `json:"reserve_allow_doubtful"`
@@ -59,6 +60,8 @@ type League struct {
 	ScoringSettings map[string]float64 `json:"scoring_settings"`
 	Settings        LeagueSettings     `json:"settings"`
 }
+
+func (l League) SeasonYear() int { y, _ := strconv.Atoi(l.Season); return y }
 
 func (l League) IsDynasty() bool { return l.Settings.Type == 2 }
 

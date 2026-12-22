@@ -3,6 +3,6 @@
 /models/
 
 # Downloaded and built files
-/training/data/
+/training/data
 __pycache__/
 /sleeper-lineup

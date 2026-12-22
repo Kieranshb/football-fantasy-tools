@@ -41,45 +41,55 @@ func Outlook(ctx context.Context, opt Options, d Deps, limit int) (*OutlookRepor
 	if err != nil {
 		return nil, err
 	}
-	m, err := loadModel(opt, tm.league.LeagueID)
-	if err != nil {
-		return nil, err
-	}
-	if opt.Season != strconv.Itoa(m.Season) {
-		return nil, fmt.Errorf("the outlook model was trained for %d; run: python training/train.py --season %s --league %s", m.Season, opt.Season, tm.league.LeagueID)
-	}
 	players, err := d.Sleeper.Players(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("players: %w", err)
 	}
-	f := d.Sleeper.F
-	stats, err := f.GetBytes(ctx, fmt.Sprintf(outlook.StatsURL, m.Season), 12*time.Hour)
-	if err != nil {
-		return nil, err
-	}
-	ids, err := f.GetBytes(ctx, outlook.IDsURL, 24*time.Hour)
-	if err != nil {
-		return nil, err
-	}
 	rep := &OutlookReport{League: tm.league.Name, Season: opt.Season}
-	values, err := f.GetBytes(ctx, outlook.ValuesURL, 24*time.Hour)
+	all, warnings, err := forecast(ctx, opt, d, tm)
 	if err != nil {
-		rep.Warnings = append(rep.Warnings, fmt.Sprintf("no expert values (%v)", err))
-	}
-	if diff := m.Mismatch(tm.league.ScoringSettings, tm.league.RosterPositions, tm.league.TotalRosters); len(diff) > 0 {
-		rep.Warnings = append(rep.Warnings, fmt.Sprintf("these forecasts are for a league with different %s. For your own, run: python training/train.py --season %s --league %s",
-			strings.Join(diff, ", "), opt.Season, tm.league.LeagueID))
-	}
-	all, err := m.BySleeperID(stats, ids, values, isSuperflex(tm.league))
-	if all == nil {
 		return nil, err
 	}
-	if err != nil && values != nil {
-		rep.Warnings = append(rep.Warnings, err.Error())
-	}
+	rep.Warnings = warnings
 	users, _ := d.Sleeper.LeagueUsers(ctx, tm.league.LeagueID) // falls back to "Team n"
 	rep.fill(all, players, tm.rosters, tm.mine.RosterID, teamNames(tm.rosters, users), limit)
 	return rep, nil
+}
+
+// forecast runs the outlook model on this season's stats, by Sleeper ID.
+func forecast(ctx context.Context, opt Options, d Deps, tm *team) (all map[string]outlook.Outlook, warnings []string, err error) {
+	m, err := loadModel(opt, tm.league.LeagueID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if opt.Season != strconv.Itoa(m.Season) {
+		return nil, nil, fmt.Errorf("the outlook model was trained for %d; run: python training/train.py --season %s --league %s", m.Season, opt.Season, tm.league.LeagueID)
+	}
+	f := d.Sleeper.F
+	stats, err := f.GetBytes(ctx, fmt.Sprintf(outlook.StatsURL, m.Season), 12*time.Hour)
+	if err != nil {
+		return nil, nil, err
+	}
+	ids, err := f.GetBytes(ctx, outlook.IDsURL, 24*time.Hour)
+	if err != nil {
+		return nil, nil, err
+	}
+	if diff := m.Mismatch(tm.league.ScoringSettings, tm.league.RosterPositions, tm.league.TotalRosters); len(diff) > 0 {
+		warnings = append(warnings, fmt.Sprintf("these forecasts are for a league with different %s. For your own, run: python training/train.py --season %s --league %s",
+			strings.Join(diff, ", "), opt.Season, tm.league.LeagueID))
+	}
+	values, vErr := f.GetBytes(ctx, outlook.ValuesURL, 24*time.Hour)
+	all, err = m.BySleeperID(stats, ids, values, isSuperflex(tm.league))
+	if all == nil {
+		return nil, nil, err
+	}
+	if vErr != nil {
+		err = vErr
+	}
+	if err != nil {
+		warnings = append(warnings, fmt.Sprintf("forecasts use stats alone, without expert values (%v)", err))
+	}
+	return all, warnings, nil
 }
 
 // loadModel prefers the folder given, then one trained for this league, then

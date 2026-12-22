@@ -18,6 +18,7 @@ type Pick struct {
 	Owner   string `json:"owner"`
 	Mine    bool   `json:"mine"`
 	Own     bool   `json:"own"` // still with its original team
+	OwnerID int    `json:"owner_id"`
 
 	Targets []Target `json:"targets,omitempty"`
 }
@@ -103,11 +104,32 @@ func PlanDraft(in Input, season int, maxPF bool, traded []sleeper.TradedPick, br
 		d.Board = append(d.Board, t)
 	}
 
+	for _, p := range Picks(in, season, maxPF, traded, bracket) {
+		if p.Season > season+1 {
+			if p.Mine {
+				d.Later = append(d.Later, p)
+			}
+			continue
+		}
+		if p.Round == 1 {
+			d.First = append(d.First, p)
+		}
+		if p.Mine {
+			p.Targets = targets(d.Board, p.Overall)
+			d.Mine = append(d.Mine, p)
+		}
+	}
+	return d
+}
+
+// Picks lists every pick in the next three drafts with its current owner.
+func Picks(in Input, season int, maxPF bool, traded []sleeper.TradedPick, bracket []sleeper.BracketGame) []Pick {
 	type key struct{ season, round, roster int }
 	owner := map[key]int{}
 	for _, t := range traded {
 		owner[key{t.SeasonYear(), t.Round, t.RosterID}] = t.OwnerID
 	}
+	var out []Pick
 	order, settled := DraftOrder(in.Rosters, bracket, maxPF)
 	for year := season + 1; year <= season+3; year++ {
 		for round := 1; round <= in.League.Settings.DraftRounds; round++ {
@@ -116,26 +138,16 @@ func PlanDraft(in Input, season int, maxPF bool, traded []sleeper.TradedPick, br
 				if !ok {
 					to = from
 				}
-				p := Pick{Season: year, Round: round, From: in.TeamName(from), Owner: in.TeamName(to),
+				p := Pick{Season: year, Round: round, From: in.TeamName(from), Owner: in.TeamName(to), OwnerID: to,
 					Mine: to == in.Mine.RosterID, Own: to == from}
-				if year > season+1 {
-					if p.Mine {
-						d.Later = append(d.Later, p)
-					}
-					continue
+				if year == season+1 { // too early to say for the others
+					p.Slot, p.Overall, p.Approx = i+1, (round-1)*len(order)+i+1, i >= settled
 				}
-				p.Slot, p.Overall, p.Approx = i+1, (round-1)*len(order)+i+1, i >= settled
-				if round == 1 {
-					d.First = append(d.First, p)
-				}
-				if p.Mine {
-					p.Targets = targets(d.Board, p.Overall)
-					d.Mine = append(d.Mine, p)
-				}
+				out = append(out, p)
 			}
 		}
 	}
-	return d
+	return out
 }
 
 // targets are the prospects ranked around a pick: a couple who might slip,

@@ -58,6 +58,7 @@ type Model struct {
 	Sleeper   map[string]float64          `json:"sleeper_scoring"`
 	Positions map[string]map[string]logit `json:"positions"`
 	Rookies   map[string]map[string]logit `json:"rookies"`
+	Blend     map[string]map[string]logit `json:"blend"` // how to mix in expert values
 
 	history []byte
 }
@@ -88,8 +89,27 @@ type Outlook struct {
 	Years  float64 `json:"starter_seasons_next_3"` // expected number, 0-3
 	Star   float64 `json:"star_within_3"`          // at least one top-tier season
 	Pos    string  `json:"pos"`
-	Rank   int     `json:"model_rank"`  // within position, by Years
+	Rank   int     `json:"model_rank"`  // within position, by Years from stats alone
 	Market int     `json:"market_rank"` // within position, by expert dynasty value; 0 = unranked
+
+	p map[string]float64 // stats-only forecasts, by label
+}
+
+var labels = []string{"start1", "start2", "start3", "star123"}
+
+func (o *Outlook) set(p map[string]float64) {
+	o.Next, o.Years, o.Star = p["start1"], p["start1"]+p["start2"]+p["start3"], p["star123"]
+}
+
+// blend mixes a stats-only forecast with what the experts think a player is
+// worth. It must match blend_features() in training/train.py.
+func (m *Model) blend(pos, label string, p, value float64) float64 {
+	l, ok := m.Blend[pos][label]
+	if !ok {
+		return p
+	}
+	p = math.Min(.999, math.Max(.001, p))
+	return l.prob(map[string]float64{"model": math.Log(p / (1 - p)), "log_value": math.Log1p(value), "value": value / 1000})
 }
 
 // Gap is how much higher the model ranks a player than the market does. In
@@ -195,8 +215,12 @@ func (m *Model) Predict(stats []byte, extra map[string]bio) (map[string]Outlook,
 			continue
 		}
 		x := m.features(t, r, pos, games/mostGames, b)
-		p1, p2, p3 := models["start1"].prob(x), models["start2"].prob(x), models["start3"].prob(x)
-		out[id] = Outlook{Next: p1, Years: p1 + p2 + p3, Star: models["star123"].prob(x), Pos: pos}
+		o := Outlook{Pos: pos, p: map[string]float64{}}
+		for _, l := range labels {
+			o.p[l] = models[l].prob(x)
+		}
+		o.set(o.p)
+		out[id] = o
 	}
 	return out, nil
 }
@@ -245,7 +269,8 @@ func (m *Model) features(t table, r []string, pos string, gfrac float64, b bio) 
 }
 
 // BySleeperID predicts and ranks players, keyed the way Sleeper knows them,
-// alongside the expert consensus from values.
+// and blends in the expert consensus from values. Without values, forecasts
+// come from stats alone.
 func (m *Model) BySleeperID(stats, ids, values []byte, superflex bool) (map[string]Outlook, error) {
 	t, err := read(ids)
 	if err == nil {
@@ -309,7 +334,11 @@ func (m *Model) BySleeperID(stats, ids, values []byte, superflex bool) (map[stri
 			}{sid, v.num(r, col)})
 		}
 	}
+	value := map[string]float64{}
 	for _, ps := range worth {
+		for _, p := range ps {
+			value[p.id] = p.v
+		}
 		sort.SliceStable(ps, func(i, j int) bool { return ps[i].v > ps[j].v })
 		for i, p := range ps {
 			if o, ok := out[p.id]; ok {
@@ -317,6 +346,14 @@ func (m *Model) BySleeperID(stats, ids, values []byte, superflex bool) (map[stri
 				out[p.id] = o
 			}
 		}
+	}
+	for id, o := range out {
+		p := map[string]float64{}
+		for _, l := range labels {
+			p[l] = m.blend(o.Pos, l, o.p[l], value[id])
+		}
+		o.set(p)
+		out[id] = o
 	}
 	return out, nil
 }

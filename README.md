@@ -7,6 +7,7 @@ Command-line tools for running a [Sleeper](https://sleeper.com) fantasy football
 - Find free agents worth picking up, and who to drop
 - Plan your rookie draft
 - Forecast which players will still be starters in three years
+- Find fair trades, or check one you've been offered
 
 You only need your Sleeper username: no password, no API key. The tool only reads public data and never changes anything in your league.
 
@@ -35,6 +36,7 @@ If you're in several leagues, the tool picks your only dynasty league. Otherwise
 | `sleeper-lineup adds` | Free agents worth picking up, who to drop, IR moves. `-n 20` for longer lists |
 | `sleeper-lineup draft` | Your rookie picks, projected slots, prospects likely to be there, and the top of the board |
 | `sleeper-lineup outlook` | Three-year forecast for your players, the best free agents, and where the model and the market disagree |
+| `sleeper-lineup trade` | Fair trades that would help both teams. Check one with `-give "Player A, 2027 2nd" -get "Player B"` |
 
 The command goes before the flags: `sleeper-lineup gaps -user <name>`. Run with `-h` to see every flag.
 
@@ -72,13 +74,20 @@ Bottom third counts as weak, top third as strong. Injuries are ignored here. Dra
 
 The board is `internal/prospects/2027.csv`: the average rank across three superflex boards (thebigboard.gg, fantasytrade.pro and clutchdynastyco.com, December 2026), plus 8 for each board that leaves a player out. It's a snapshot, so edit it or pass your own with `-prospects file.csv`. Only `name`, `pos` and `avg_rank` are required. Set `status` to `returning` to remove someone who goes back to school; any other text shows up as a note.
 
+**How trade works.** Each deal is judged two ways:
+
+- **VALUE** is the market price from [Dynasty Dealer](https://www.dynastydealer.com), which works it out from real Sleeper trades, minus what a good free agent costs. Without that step, three bench players would add up to a star.
+- **LINEUP** is how many more starter seasons your best lineup should produce over three years, using the outlook forecasts. A pick counts as an average player of the same price, for the years he'd be on your team.
+
+A trade is fair when the sides are within 8%. In a two-for-one, whoever gives up the best player should get 25% extra; that figure is a rule of thumb. Ideas only include deals that help you without hurting the other team. Name picks by round (`2027 1st`) or slot (`2027 1.04`). The prices suit superflex leagues.
+
 ## The outlook model
 
 **The question it answers:** will this player have a *starter season*? That means 8+ games at a points-per-game inside the league's top 24 QBs, 33 RBs, 46 WRs or 16 TEs, which is how many a 12-team superflex league really starts. With your own model, those numbers come from your league's slots.
 
-**What it uses:** scoring this year, last year and at his best; workload and whether it's growing; share of his team's targets (rushing yards for QBs); games played; age; experience; and where he was drafted. It's one logistic regression per position and horizon, trained on every NFL season since 2003 under your league's scoring. A gradient-boosted model was no more accurate, so the simpler one stayed.
+**What it uses:** scoring this year, last year and at his best; workload and whether it's growing; share of his team's targets (rushing yards for QBs); games played; age; experience; and where he was drafted. It's one logistic regression per position and horizon, trained on every NFL season since 2003 under your league's scoring. A gradient-boosted model was no more accurate, so the simpler one stayed. The forecast is then blended with expert dynasty values, which know about injuries, trades and depth charts.
 
-**How good the built-in model is,** tested only on seasons after the ones it trained on (skill: 0 = guessing the average, 1 = perfect):
+**How good the stats model is,** tested only on seasons after the ones it trained on (skill: 0 = guessing the average, 1 = perfect):
 
 | Starter next year, 2014-2025 | Model | Last year's scoring only |
 |---|---|---|
@@ -88,10 +97,20 @@ The board is `internal/prospects/2027.csv`: the average rank across three superf
 | TE | 0.429 | 0.407 |
 
 - On 2026 alone it only tied last year's scoring for picking next year's starters. Its edge is bigger further out: for WRs three years ahead, 0.41 against 0.30.
-- Against expert dynasty values from 2020-24 it was about even: a little better on WRs, a little worse on QBs and RBs.
-- Where it ranked players 8+ spots above the market, they started more often the next year (41% against 36% for those it ranked 8+ below), but less often by year three (20% against 30%). Treat those gaps as win-now signals, not long-term ones.
+- Blending in expert values helped at every position and time span. Skill for a starter next year, 2020-25:
 
-**What it can't see:** why a player missed time, trades, coaching changes, depth charts or off-field news. A star coming off an injury will look worse than he is.
+| | Stats only | Experts only | Blend |
+|---|---|---|---|
+| QB | 0.516 | 0.536 | 0.557 |
+| RB | 0.478 | 0.509 | 0.511 |
+| WR | 0.540 | 0.525 | 0.545 |
+| TE | 0.450 | 0.451 | 0.456 |
+
+- Two and three years out, the blend beats stats alone but only about ties the experts.
+- Tried and left out because they added nothing: expected fantasy points, snap counts, and combine results for rookies.
+- Where the stats model ranked players 8+ spots above the market, they started more often the next year (41% against 36% for those it ranked 8+ below), but less often by year three (20% against 30%). Treat those gaps as win-now signals, not long-term ones.
+
+**What it can't see:** the stats don't know why a player missed time or what changed around him. Expert values fill in some of that, but a star coming off an injury can still look worse than he is.
 
 **Rookies** (`draft`) get odds from projected NFL draft round alone, since they have no NFL stats yet.
 
@@ -153,6 +172,7 @@ internal/scoring     league-specific fantasy points
 internal/analysis    roster gaps, free agents and draft picks
 internal/prospects   rookie board (CSV)
 internal/outlook     three-year forecast model
+internal/trade       trade values, ideas and verdicts
 training/train.py    trains and tests that model
 internal/model       adjustments and defense-vs-position
 internal/lineup      slot eligibility and Hungarian solver (checked against brute force)
@@ -169,4 +189,4 @@ internal/fetch       HTTP with a disk cache
 
 ## Credits
 
-Stats and draft history come from [nflverse](https://github.com/nflverse/nflverse-data); player IDs and expert values from [dynastyprocess](https://github.com/dynastyprocess/data); weather from [Open-Meteo](https://open-meteo.com). This project isn't affiliated with Sleeper, ESPN or the NFL. Forecasts are estimates, not promises.
+Stats and draft history come from [nflverse](https://github.com/nflverse/nflverse-data); player IDs and expert values from [dynastyprocess](https://github.com/dynastyprocess/data); trade values by [Dynasty Dealer](https://www.dynastydealer.com); weather from [Open-Meteo](https://open-meteo.com). This project isn't affiliated with Sleeper, ESPN or the NFL. Forecasts are estimates, not promises.

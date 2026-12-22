@@ -25,6 +25,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA, EMBED = os.path.join(HERE, "data"), os.path.join(HERE, "..", "internal", "outlook")
 NFLVERSE = "https://github.com/nflverse/nflverse-data/releases/download/"
 FIRST = 2003
+
+# DynastyProcess expert values as they stood just after each season, by commit
+# of github.com/dynastyprocess/data. Add one a year, from late January.
+SNAPSHOTS = {
+    2020: "67a17e63777a357b013d475ea98d283e01f9153f", 2021: "3b24dc4af0e31dbcba2ca3cd3801df7bf07f4ea2",
+    2022: "96c360158c4d979647ea2accca372cf4f0db2b31", 2023: "b2a8ac62e54088c7570918b8dafcf5f20862e91f",
+    2024: "34197345a39efb2472f0a106ff1213104bb62196", 2025: "40dc643439cca526554bcaedda9a50cbc17c0966",
+}
+DYNASTYPROCESS = "https://raw.githubusercontent.com/dynastyprocess/data/"
+LABELS = {"start1": 1, "start2": 2, "start3": 3, "star123": 3}  # label -> years until it's known
 POS = ["QB", "RB", "WR", "TE"]
 PEAK = dict(QB=30, RB=25, WR=27, TE=28)  # ages split into "young" and "old" here
 
@@ -96,6 +106,24 @@ def get(path, refresh=False):
     if refresh or not os.path.exists(f):
         urllib.request.urlretrieve(NFLVERSE + path, f)
     return pd.read_csv(f, low_memory=False)
+
+
+def expert_values(column):
+    """Expert value by (gsis_id, season)."""
+    def fetch(ref, name, save):
+        f = os.path.join(DATA, save)
+        os.makedirs(DATA, exist_ok=True)
+        if not os.path.exists(f):
+            urllib.request.urlretrieve(f"{DYNASTYPROCESS}{ref}/files/{name}", f)
+        return pd.read_csv(f, low_memory=False, encoding="utf-8-sig")
+    ids = fetch("master", "db_playerids.csv", "db_playerids.csv").dropna(subset=["fantasypros_id", "gsis_id"])
+    ids = ids.drop_duplicates("fantasypros_id").set_index("fantasypros_id").gsis_id
+    out = {}
+    for season, sha in SNAPSHOTS.items():
+        v = fetch(sha, "values-players.csv", f"values_{season}.csv")
+        gsis = pd.to_numeric(v.fp_id, errors="coerce").map(ids)
+        out.update({(g, season): x for g, x in zip(gsis, v[column]) if isinstance(g, str)})
+    return out
 
 
 def load(season, league):
@@ -194,6 +222,38 @@ def backtest(d, season, starters):
         print(f"  {pos}: of its top {n}, {int(q.nlargest(n, 'p').start1.sum())} became starters; last year's top {n} gave {int(q.nlargest(n, 'base').start1.sum())}")
 
 
+def blend_features(p, value):
+    """Keep in step with blend() in internal/outlook/outlook.go."""
+    p = np.clip(np.asarray(p, float), .001, .999)
+    value = np.asarray(value, float)
+    return pd.DataFrame({"model": np.log(p / (1 - p)), "log_value": np.log1p(value), "value": value / 1000})
+
+
+def blends(d, season, column):
+    """Learns how much to trust the model and how much the experts."""
+    values = expert_values(column)
+    seen = d[d.season.isin(SNAPSHOTS)].copy()
+    seen["value"] = [values.get(k, 0) for k in zip(seen.player_id, seen.season)]  # unranked = 0
+    print("\nBlending in expert values (each season scored by a blend fitted on the others):")
+    out = {p: {} for p in POS}
+    for lab, h in LABELS.items():
+        for pos in POS:
+            e = seen[(seen.pos == pos) & seen[lab].notna()].copy()
+            for t in e.season.unique():  # the model's honest forecast: trained only on what was known then
+                tr = d[(d.pos == pos) & (d.season > FIRST) & (d.season <= t - h) & d[lab].notna()]
+                i = e.season == t
+                e.loc[i, "p"] = Logit(features(tr, pos), tr[lab])(features(e[i], pos))
+            x, only = blend_features(e.p, e.value), ["log_value", "value"]
+            both, experts = np.zeros(len(e)), np.zeros(len(e))
+            for t in e.season.unique():
+                i = (e.season == t).values
+                both[i] = Logit(x[~i], e[lab][~i], 1)(x[i])
+                experts[i] = Logit(x.loc[~i, only], e[lab][~i], 1)(x.loc[i, only])
+            print(f"  {lab:8s}{pos}  n={len(e):4d}  model {score(e[lab], e.p)}   experts {score(e[lab], experts)}   blend {score(e[lab], both)}")
+            out[pos][lab] = Logit(x, e[lab], 1)
+    return out
+
+
 def rookies(d, season):
     dp = get("draft_picks/draft_picks.csv", True)
     dp = dp[(dp.season > FIRST) & (dp.season <= season - 2) & dp.position.isin(POS)].copy()
@@ -232,16 +292,21 @@ def main():
     backtest(d, season, starters)
     model = {"season": season, "teams": league.teams, "slots": league.slots, "starters": starters, "stars": stars, "peak": PEAK,
              "sleeper_scoring": league.sleeper, "scoring": league.scoring, "rec_bonus": league.rec_bonus, "positions": {}, "rookies": rookies(d, season)}
+    column = "value_2qb" if league.slots.count("QB") + league.slots.count("SUPER_FLEX") > 1 else "value_1qb"
+    blend = blends(d, season, column)
+    model["blend"] = {p: {k: m.export(["model", "log_value", "value"]) for k, m in b.items()} for p, b in blend.items()}
     now = d[d.season == season].copy()
+    now["value"] = np.random.default_rng(1).integers(0, 10, len(now)) * 1000.0  # only used to test the Go port
     for pos in POS:
         model["positions"][pos] = {}
         i = now.pos == pos
-        for lab in ("start1", "start2", "start3", "star123"):
+        for lab in LABELS:
             e = d[(d.pos == pos) & d[lab].notna() & (d.season > FIRST)]
             x = features(e, pos)
             m = Logit(x, e[lab])
             model["positions"][pos][lab] = m.export(list(x.columns))
             now.loc[i, "p_" + lab] = m(features(now[i], pos))
+            now.loc[i, "b_" + lab] = blend[pos][lab](blend_features(now.loc[i, "p_" + lab], now.loc[i, "value"]))
     json.dump(model, open(os.path.join(out, "model.json"), "w"), indent=1)
 
     # What the Go tool can't get from the current season's file: career history.
@@ -261,7 +326,7 @@ def main():
 
     # Go must reproduce these (see outlook_test.go).
     s = now[now.games >= 4].groupby("pos").sample(6, random_state=1)
-    cols = ["player_id", "p_start1", "p_start2", "p_start3", "p_star123"]
+    cols = ["player_id", "p_start1", "p_start2", "p_start3", "p_star123", "value", "b_start1", "b_start2", "b_start3", "b_star123"]
     os.makedirs(os.path.join(out, "testdata"), exist_ok=True)
     raw = pd.read_csv(os.path.join(DATA, f"stats_player_reg_{season}.csv"), low_memory=False)
     keep = ["player_id", "player_display_name", "position", "games", "attempts", "carries", "targets", "target_share", "receptions", "rushing_yards", *league.scoring]

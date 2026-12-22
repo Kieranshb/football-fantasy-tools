@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kieranshb/nfl-fantasy-tools/internal/analysis"
 	"github.com/Kieranshb/nfl-fantasy-tools/internal/app"
+	"github.com/Kieranshb/nfl-fantasy-tools/internal/trade"
 )
 
 // RenderGaps prints how each position group compares with the league.
@@ -116,7 +117,7 @@ func RenderDraft(out io.Writer, r *app.TeamReport, limit int) {
 		for i := 0; i < len(d.Later); {
 			year, names := d.Later[i].Season, []string{}
 			for ; i < len(d.Later) && d.Later[i].Season == year; i++ {
-				s := ordinal(d.Later[i].Round)
+				s := trade.Ordinal(d.Later[i].Round)
 				if !d.Later[i].Own {
 					s += " (" + d.Later[i].From + ")"
 				}
@@ -171,18 +172,6 @@ func prospect(t analysis.Target) string {
 		odds = fmt.Sprintf("starter %.0f%%, star %.0f%%", 100*t.Starter, 100*t.Star)
 	}
 	return fmt.Sprintf("%d%s\t%s\t%s\t%s\t%s\t%s\trange %d-%d\t%s", t.Rank, star, t.Name, t.Pos, t.School, t.NFL, odds, t.Best, t.Worst, t.Status)
-}
-
-func ordinal(n int) string {
-	switch n {
-	case 1:
-		return "1st"
-	case 2:
-		return "2nd"
-	case 3:
-		return "3rd"
-	}
-	return fmt.Sprintf("%dth", n)
 }
 
 func table(out io.Writer, adds []analysis.Add, label string, num func(analysis.Add) string) {

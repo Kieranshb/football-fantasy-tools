@@ -5,6 +5,7 @@
 //	sleeper-lineup adds -user yourname    free agents worth picking up
 //	sleeper-lineup draft -user yourname   your rookie picks and who fits them
 //	sleeper-lineup outlook -user yourname who will still be good in three years
+//	sleeper-lineup trade -user yourname   fair trades that would help you
 //	sleeper-lineup -user yourname -league 1180000000000000000 -week 14 -v
 package main
 
@@ -30,7 +31,7 @@ import (
 	"github.com/Kieranshb/nfl-fantasy-tools/internal/weather"
 )
 
-const usage = "usage: sleeper-lineup [lineup|gaps|adds|draft|outlook] -user <sleeper username> [-league id] [-week n]"
+const usage = "usage: sleeper-lineup [lineup|gaps|adds|draft|outlook|trade] -user <sleeper username> [-league id] [-week n]"
 
 func main() {
 	cmd, args := "lineup", os.Args[1:]
@@ -38,7 +39,7 @@ func main() {
 		cmd, args = args[0], args[1:]
 	}
 	switch cmd {
-	case "lineup", "gaps", "adds", "draft", "outlook":
+	case "lineup", "gaps", "adds", "draft", "outlook", "trade":
 	default:
 		fmt.Fprintln(os.Stderr, usage)
 		os.Exit(2)
@@ -49,10 +50,12 @@ func main() {
 		league   = flag.String("league", os.Getenv("SLEEPER_LEAGUE"), "league ID (optional if you're in one dynasty league)")
 		season   = flag.String("season", "", "season, e.g. 2026 (default: current)")
 		week     = flag.Int("week", 0, "NFL week (default: current)")
-		limit    = flag.Int("n", 10, "adds, draft, outlook: how many players to list")
+		limit    = flag.Int("n", 10, "adds, draft, outlook, trade: how many players to list")
 		rookies  = flag.String("prospects", "", "draft: CSV of prospects (default: built-in board)")
 		modelDir = flag.String("model", "", "outlook: folder from training/train.py (default: models/<league id>, else built in)")
 		order    = flag.String("draft-order", "record", "draft: how non-playoff teams are ordered, record or maxpf")
+		give     = flag.String("give", "", "trade: what you'd give, e.g. \"Baker Mayfield, 2027 2nd\"")
+		get      = flag.String("get", "", "trade: what you'd get")
 		save     = flag.Bool("save", false, "also save the report in ./reports")
 		dvpWeeks = flag.Int("dvp-weeks", 6, "trailing weeks used for defense-vs-position")
 		asJSON   = flag.Bool("json", false, "print the full report as JSON")
@@ -99,6 +102,10 @@ func main() {
 		var r *app.OutlookReport
 		r, err = app.Outlook(ctx, opt, deps, *limit)
 		rep, show = r, func(out io.Writer) { RenderOutlook(out, r) }
+	case "trade":
+		var r *app.TradeReport
+		r, err = app.Trade(ctx, opt, deps, *give, *get, *limit)
+		rep, show = r, func(out io.Writer) { RenderTrade(out, r) }
 	default:
 		var r *app.TeamReport
 		r, err = app.Analyze(ctx, opt, deps, *limit)
