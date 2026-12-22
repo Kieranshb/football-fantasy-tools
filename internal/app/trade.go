@@ -23,6 +23,12 @@ type TradeReport struct {
 	Credit   string        `json:"credit"`
 }
 
+// BadInput is a mistake in what the user asked for, so its message is meant for
+// them.
+type BadInput string
+
+func (b BadInput) Error() string { return string(b) }
+
 // Trade judges the trade described by give and get, or suggests some if both
 // are empty.
 func Trade(ctx context.Context, opt Options, d Deps, give, get string, limit int) (*TradeReport, error) {
@@ -73,11 +79,11 @@ func Trade(ctx context.Context, opt Options, d Deps, give, get string, limit int
 	}
 	me, out, err := lg.Lookup(give, tm.mine.RosterID, true)
 	if err != nil {
-		return nil, err
+		return nil, BadInput(err.Error())
 	}
 	them, in, err := lg.Lookup(get, tm.mine.RosterID, false)
 	if err != nil {
-		return nil, err
+		return nil, BadInput(err.Error())
 	}
 	t := lg.Judge(me, them, out, in)
 	rep.Judged = &t

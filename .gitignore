@@ -11,3 +11,8 @@ __pycache__/
 .env
 
 /server
+
+# The dashboard: packages, and the build that Go embeds
+node_modules/
+/internal/web/dist/*
+!/internal/web/dist/.gitkeep

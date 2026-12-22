@@ -62,29 +62,69 @@ func (c *Client) get(ctx context.Context, url string, ttl time.Duration) ([]byte
 		}
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	start := time.Now()
+	b, passing, err := c.request(ctx, url)
+	for try := 1; passing && try <= retries && time.Since(start) < giveUp; try++ {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(time.Duration(try) * 300 * time.Millisecond):
+		}
+		b, passing, err = c.request(ctx, url)
+	}
 	if err != nil {
 		return nil, err
+	}
+
+	if path != "" && ttl != 0 {
+		save(path, b)
+	}
+	return b, nil
+}
+
+// Losing a source changes the advice, so failures that might pass get another
+// go, unless the source has already been slow.
+const (
+	retries = 2
+	giveUp  = 5 * time.Second
+)
+
+// request makes one attempt, and says whether a failure might pass.
+func (c *Client) request(ctx context.Context, url string) (body []byte, passing bool, err error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, false, err
 	}
 	req.Header.Set("User-Agent", "sleeper-lineup/0.1")
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("GET %s: %w", url, err)
+		return nil, true, fmt.Errorf("GET %s: %w", url, err)
 	}
 	defer resp.Body.Close()
 	b, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", url, err)
+		return nil, true, fmt.Errorf("read %s: %w", url, err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("GET %s: HTTP %d", url, resp.StatusCode)
+		busy := resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500
+		return nil, busy, fmt.Errorf("GET %s: HTTP %d", url, resp.StatusCode)
 	}
+	return b, false, nil
+}
 
-	if path != "" && ttl != 0 {
-		_ = os.MkdirAll(filepath.Dir(path), 0o755)
-		_ = os.WriteFile(path, b, 0o644)
+// save replaces the cached file in one step, so another request never reads a
+// half-written one. The cache is optional, so failures are ignored.
+func save(path string, b []byte) {
+	_ = os.MkdirAll(filepath.Dir(path), 0o755)
+	tmp, err := os.CreateTemp(filepath.Dir(path), "tmp-*")
+	if err != nil {
+		return
 	}
-	return b, nil
+	defer os.Remove(tmp.Name()) // does nothing once renamed
+	_, err = tmp.Write(b)
+	if cerr := tmp.Close(); err == nil && cerr == nil {
+		_ = os.Rename(tmp.Name(), path)
+	}
 }
 
 func (c *Client) cachePath(url string) string {

@@ -3,3 +3,5 @@
 reports
 models
 training
+**/node_modules
+internal/web/dist

@@ -1,7 +1,7 @@
 // Command server keeps a daily history of player values, rosters and forecasts
-// in Postgres, and serves it as JSON.
+// in Postgres, and serves the dashboard and its JSON API.
 //
-//	server             collect daily and serve the API
+//	server             collect daily and serve the dashboard
 //	server collect     collect once, for running from cron
 //	server backfill    load past prices, rosters and forecasts
 //
@@ -87,7 +87,7 @@ func serve(ctx context.Context, opt app.Options, deps app.Deps, st *store.Store)
 	}
 	go daily(ctx, opt, deps, st)
 
-	srv := &http.Server{Addr: addr, Handler: web.Handler(st, password), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Addr: addr, Handler: web.Handler(st, web.Live{Options: opt, Deps: deps}, web.Dist(), password), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()
 		stopping, cancel := context.WithTimeout(context.Background(), 5*time.Second)

@@ -1,4 +1,5 @@
-// Package web serves the saved history as JSON for the website.
+// Package web serves the dashboard, and the JSON behind it: the saved history
+// and live reports.
 package web
 
 import (
@@ -7,17 +8,25 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"log"
 	"net/http"
 	"strconv"
 	"time"
 
+	"github.com/Kieranshb/football-fantasy-tools/internal/app"
 	"github.com/Kieranshb/football-fantasy-tools/internal/store"
 )
 
-// Handler serves the API. If password is set, everything but the health check
+// Live is what the reports worked out on request need.
+type Live struct {
+	Options app.Options
+	Deps    app.Deps
+}
+
+// Handler serves the dashboard in ui and the API. If password is set, everything but the health check
 // needs it (any username, HTTP basic auth).
-func Handler(st *store.Store, password string) http.Handler {
+func Handler(st *store.Store, live Live, ui fs.FS, password string) http.Handler {
 	api := http.NewServeMux()
 	api.HandleFunc("GET /api/leagues", get(func(r *http.Request) (any, error) { return st.Leagues(r.Context()) }))
 	api.HandleFunc("GET /api/movers", get(func(r *http.Request) (any, error) {
@@ -41,6 +50,12 @@ func Handler(st *store.Store, password string) http.Handler {
 		}
 		return st.ReportCard(r.Context(), l.ID, number(r, "limit", 10, 1, 50))
 	}))
+
+	live.routes(api)
+	api.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, http.StatusNotFound, map[string]string{"error": "no such address"})
+	})
+	api.Handle("/", pages(ui))
 
 	root := http.NewServeMux()
 	root.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -76,18 +91,30 @@ func locked(password string, next http.Handler) http.Handler {
 func get(f func(*http.Request) (any, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		v, err := f(r)
-		w.Header().Set("Content-Type", "application/json")
+		status := http.StatusOK
+		var bad app.BadInput
+		var pick app.ErrPickLeague
 		switch {
+		case errors.As(err, &bad):
+			status, v = http.StatusBadRequest, map[string]string{"error": bad.Error()}
+		case errors.As(err, &pick):
+			status, v = http.StatusBadRequest, map[string]string{"error": "you're in several leagues; set SLEEPER_LEAGUE, or pass ?league=<id>"}
 		case errors.Is(err, store.ErrNoLeague):
-			w.WriteHeader(http.StatusNotFound)
+			status = http.StatusNotFound
 			v = map[string]string{"error": "league not found; pass ?league=<id>, or collect some data first"}
 		case err != nil:
 			log.Printf("%s: %v", r.URL.Path, err) // details stay in the log
-			w.WriteHeader(http.StatusInternalServerError)
+			status = http.StatusInternalServerError
 			v = map[string]string{"error": "something went wrong"}
 		}
-		_ = json.NewEncoder(w).Encode(v)
+		reply(w, status, v)
 	}
+}
+
+func reply(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
 }
 
 func number(r *http.Request, name string, def, lo, hi int) int {

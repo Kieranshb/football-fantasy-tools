@@ -83,7 +83,13 @@ A trade is fair when the sides are within 8%. In a two-for-one, whoever gives up
 
 ## The server
 
-`cmd/server` keeps a daily history in Postgres and serves it as JSON, ready for a website. It's early: there are no pages yet.
+`cmd/server` keeps a daily history in Postgres and serves a dashboard, made for your phone as much as your computer:
+
+- **This week:** your best lineup, what to swap, and free agents worth picking up
+- **Market:** which players are gaining and losing value
+- **League:** every team's value over time, and where your roster is thin
+- **Trade:** fair trades that would help you, and a check on any offer
+- **Draft:** your rookie picks, who's likely to be there for each, and the full rookie board
 
 You need [Docker](https://docs.docker.com/get-docker/). Create a file called `.env` next to `compose.yaml`:
 
@@ -91,16 +97,33 @@ You need [Docker](https://docs.docker.com/get-docker/). Create a file called `.e
 SLEEPER_USER=yourname
 ```
 
-Then run `docker compose up --build`. The first run loads past data, which takes a few minutes: expert prices since 2020, every past week of your league's rosters, and how the model did in seasons it hadn't seen. After that it collects once a day while it's running.
+Then run `docker compose up --build` and open [localhost:8080](http://localhost:8080). The first run loads past data, which takes a few minutes: expert prices since 2020, every past week of your league's rosters, and how the model did in seasons it hadn't seen. After that it collects once a day while it's running.
+
+The dashboard gets its data from these, which return JSON:
 
 | Address | What it returns |
 |---|---|
+| `localhost:8080/api/lineup` | This week's best lineup, against the one you've set |
+| `localhost:8080/api/team` | Gaps, free agents and draft picks |
+| `localhost:8080/api/trade` | Trade ideas, or a verdict with `?give=Player A&get=Player B` |
 | `localhost:8080/api/movers?days=30` | Players gaining and losing value, marked as yours, taken or a free agent |
 | `localhost:8080/api/teams` | Every team's total value over time. Players only: past pick ownership isn't available |
 | `localhost:8080/api/report-card` | What the model said against what happened |
 | `localhost:8080/healthz` | Whether it's up |
 
 Optional settings for `.env`: `SLEEPER_LEAGUE` if you're in several leagues, `SITE_PASSWORD` to require a password, and `DB_PASSWORD`. **Set both passwords before putting it anywhere other people can reach.** The history lives in a Docker volume, and `docker compose down -v` deletes it.
+
+Market and League use expert values, which go back years. Trade uses market prices from Dynasty Dealer, which also cover picks. The same player can be worth quite different numbers on each.
+
+**Changing the dashboard.** It's in `web/`, written in [Solid](https://www.solidjs.com) 2.0, and Go embeds the built files. You need Node 22.18 or newer. With the server running:
+
+```sh
+cd web
+npm install
+npm run dev     # reloads as you edit
+npm test
+npm run build   # only needed if you build the server without Docker
+```
 
 To run the database tests, point `TEST_DATABASE_URL` at a throwaway Postgres; they wipe it.
 
@@ -197,9 +220,10 @@ internal/prospects   rookie board (CSV)
 internal/outlook     three-year forecast model
 internal/trade       trade values, ideas and verdicts
 training/train.py    trains and tests that model
-cmd/server           daily collector and JSON API
+cmd/server           daily collector, dashboard and JSON API
 internal/store       Postgres schema and queries
-internal/web         the API
+internal/web         the API, and the built dashboard
+web                  the dashboard's source (Solid)
 internal/model       adjustments and defense-vs-position
 internal/lineup      slot eligibility and Hungarian solver (checked against brute force)
 internal/fetch       HTTP with a disk cache
