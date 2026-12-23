@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Lineup, Pick, Starter, TeamHistory } from "./api.ts";
-import { apart, chart, flags, laterPicks, movedFrom, ordinal, pickName, swaps, teamName, tidyWarning, verdict } from "./logic.ts";
+import { apart, chart, flags, laterPicks, list, logoURL, movedFrom, ordinal, photoURL, pickName, swaps, teamName, tidyWarning, verdict } from "./logic.ts";
 
 const player = (id: string, pos: string, score: number, more: Partial<Starter> = {}): Starter => ({
   id, name: id, pos, score, team: "", opp: "", kickoff: "", factors: null, locked: false, ...more,
@@ -79,4 +79,13 @@ test("wording", () => {
   assert.equal(verdict("good now, little long-term value: get younger"), "Good now, little long-term value");
   assert.equal(apart(3391, 3620).toFixed(2), "0.06");
   assert.equal(apart(0, 0), 0);
+});
+
+test("trades say which NFL team a player is on, and logos need a real one", () => {
+  const asset = (name: string, team?: string) => ({ id: name, name, pos: "", pick: !team, team });
+  assert.equal(list([asset("Omarion Hampton", "LAC"), asset("2027 2nd")]), "Omarion Hampton (LAC) and 2027 2nd");
+  assert.equal(logoURL("LAC"), "https://sleepercdn.com/images/team_logos/nfl/lac.png?retro");
+  for (const none of [undefined, "", "../x"]) assert.equal(logoURL(none), undefined);
+  assert.equal(photoURL("9758"), "https://sleepercdn.com/content/nfl/players/thumb/9758.jpg");
+  assert.equal(photoURL("SEA"), undefined);
 });

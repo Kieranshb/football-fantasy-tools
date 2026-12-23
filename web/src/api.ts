@@ -110,7 +110,7 @@ export type TeamHistory = {
   days: { day: string; value: number; rank: number }[];
 };
 
-export type Asset = { id: string; name: string; pos: string; pick: boolean };
+export type Asset = { id: string; name: string; pos: string; team?: string; pick: boolean };
 
 export type Trade = {
   with: string;
@@ -120,6 +120,7 @@ export type Trade = {
   get_value: number;
   my_gain: number;
   verdict: string;
+  caution?: string;
 };
 
 export type Trades = { judged?: Trade; ideas?: Trade[]; warnings?: string[] };

@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, isPending } from "solid-js";
 import { getMovers, type Mover } from "../api";
 import { teamName } from "../logic";
-import { Choice, Section } from "../parts";
+import { Choice, Face, Section } from "../parts";
 
 type Who = "mine" | "all";
 const SHOWN = 8;
@@ -61,6 +61,7 @@ function List(props: { title: string; list: Mover[]; owners: boolean }) {
         <For each={props.list} fallback={<li class="row muted">Nobody in this period.</li>}>
           {(m) => (
             <li class="row">
+              <Face id={m.id} team={m.team} />
               <div class="grow">
                 <div class="name">{m.name}</div>
                 <div class="note">{[m.pos, m.team, props.owners && owner(m)].filter(Boolean).join(", ")}</div>

@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, isPending, Show } from "solid-js";
-import { getTradeIdeas, judgeTrade, type Trade as Deal } from "../api";
+import { getTradeIdeas, judgeTrade, type Asset, type Trade as Deal } from "../api";
 import { apart, list, sentence, teamName } from "../logic";
-import { Section, Warnings } from "../parts";
+import { Face, Section, Warnings } from "../parts";
 
 export function Trade() {
   return (
@@ -113,8 +113,8 @@ function Weigh(props: { deal: Deal }) {
         <div class={["name", { bad: !props.deal.verdict.startsWith("fair") }]}>{sentence(props.deal.verdict)}</div>
         <div class="note">With {teamName(props.deal.with)}</div>
       </div>
-      <Side label={`You give: ${list(props.deal.give)}`} value={props.deal.give_value} width={share(props.deal.give_value)} />
-      <Side label={`You get: ${list(props.deal.get)}`} value={props.deal.get_value} width={share(props.deal.get_value)} mine />
+      <Side label="You give" assets={props.deal.give} value={props.deal.give_value} width={share(props.deal.give_value)} />
+      <Side label="You get" assets={props.deal.get} value={props.deal.get_value} width={share(props.deal.get_value)} mine />
       <p class="note">
         The sides are {Math.round(100 * apart(props.deal.give_value, props.deal.get_value))}% apart. Values are after the cost of a good free agent.
       </p>
@@ -122,17 +122,32 @@ function Weigh(props: { deal: Deal }) {
         <span class="grow">Extra starter seasons for you over three years</span>
         <span class={["num", props.deal.my_gain < 0 ? "bad" : "good"]}>{signed(props.deal.my_gain)}</span>
       </div>
+      <Show when={props.deal.caution}>{(text) => <p class="warn">{text()}.</p>}</Show>
     </div>
   );
 }
 
-function Side(props: { label: string; value: number; width: string; mine?: boolean }) {
+function Side(props: { label: string; assets: Asset[]; value: number; width: string; mine?: boolean }) {
   return (
     <div>
       <div class="side">
         <span>{props.label}</span>
         <span class="num small">{Math.round(props.value).toLocaleString()}</span>
       </div>
+      <ul>
+        <For each={props.assets}>
+          {(a) => (
+            <li class="asset">
+              <Show when={!a.pick}>
+                <Face id={a.id} team={a.team} />
+              </Show>
+              <span class="grow">
+                <span class="name">{a.name}</span> <span class="note">{a.pick ? "" : `${a.pos}, ${a.team || "no NFL team"}`}</span>
+              </span>
+            </li>
+          )}
+        </For>
+      </ul>
       <div class="bar">
         <div class={{ mine: !!props.mine }} style={{ width: props.width }} />
       </div>

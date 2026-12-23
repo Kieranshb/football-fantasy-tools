@@ -79,7 +79,7 @@ The board is `internal/prospects/2027.csv`: the average rank across three superf
 - **VALUE** is the market price from [Dynasty Dealer](https://www.dynastydealer.com), which works it out from real Sleeper trades, minus what a good free agent costs. Without that step, three bench players would add up to a star.
 - **LINEUP** is how many more starter seasons your best lineup should produce over three years, using the outlook forecasts. A pick counts as an average player of the same price, for the years he'd be on your team.
 
-A trade is fair when the sides are within 8%. In a two-for-one, whoever gives up the best player should get 25% extra; that figure is a rule of thumb. Ideas only include deals that help you without hurting the other team. Name picks by round (`2027 1st`) or slot (`2027 1.04`). The prices suit superflex leagues.
+A trade is fair when the sides are within 8%. In a two-for-one, whoever gives up the best player should get 25% extra; that figure is a rule of thumb. Ideas only include deals that help you without hurting the other team. A caution appears when you'd get an RB, WR or TE aged 27 or older: on past expert prices, that group lost about 40% of its value over the next year. It doesn't change the verdict. Name picks by round (`2027 1st`) or slot (`2027 1.04`). The prices suit superflex leagues.
 
 ## The server
 
@@ -98,6 +98,8 @@ SLEEPER_USER=yourname
 ```
 
 Then run `docker compose up --build` and open [localhost:8080](http://localhost:8080). The first run loads past data, which takes a few minutes: expert prices since 2020, every past week of your league's rosters, and how the model did in seasons it hadn't seen. After that it collects once a day while it's running.
+
+Player photos and team logos load from Sleeper's site, and your browser turns the logos into pixel art. Without internet access you just see names and teams.
 
 The dashboard gets its data from these, which return JSON:
 

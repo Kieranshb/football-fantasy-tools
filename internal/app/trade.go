@@ -116,8 +116,8 @@ func tradeLeague(l sleeper.League, rosters []sleeper.Roster, players map[string]
 				elig = []string{p.Position}
 			}
 			m := values.Player[id]
-			t.Assets = append(t.Assets, trade.Asset{ID: id, Name: p.Name(), Pos: p.Position, Market: m, Value: max(0, m-free),
-				Years: o.Years, Eligible: elig, NoRead: !known})
+			t.Assets = append(t.Assets, trade.Asset{ID: id, Name: p.Name(), Pos: p.Position, Team: p.Team, Market: m, Value: max(0, m-free),
+				Years: o.Years, Age: p.Age, Eligible: elig, NoRead: !known})
 		}
 		for _, p := range picks {
 			if p.OwnerID != r.RosterID {

@@ -64,7 +64,16 @@ export function ordinal(n: number): string {
   return n + (teen ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th"));
 }
 
-export const list = (assets: Asset[]) => assets.map((a) => a.name).join(" and ");
+/** "Omarion Hampton (LAC) and 2027 2nd". */
+export const list = (assets: Asset[]) => assets.map((a) => (a.team ? `${a.name} (${a.team})` : a.name)).join(" and ");
+
+/**
+ * Sleeper's picture of an NFL team's logo, by the code it uses for the team.
+ * "?retro" skips copies browsers saved before we edited logos: those can be
+ * shown but not read, so they'd be blocked.
+ */
+export const logoURL = (team?: string) =>
+  team && /^[A-Z]{2,3}$/.test(team) ? `https://sleepercdn.com/images/team_logos/nfl/${team.toLowerCase()}.png?retro` : undefined;
 
 /** "1.04", or "~2.09" while the playoffs could still move it. */
 export const pickName = (p: Pick) =>
@@ -87,6 +96,9 @@ export function apart(a: number, b: number): number {
   const most = Math.max(a, b);
   return most > 0 ? Math.abs(a - b) / most : 0;
 }
+
+/** Sleeper's photo of a player. Team defenses have a code for an ID, and no photo. */
+export const photoURL = (id: string) => (/^\d+$/.test(id) ? `https://sleepercdn.com/content/nfl/players/thumb/${id}.jpg` : undefined);
 
 const DAY = 86_400_000;
 const OFFSEASON = 40; // days without data that end a season

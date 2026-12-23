@@ -1,7 +1,7 @@
 import { createMemo, For, Show } from "solid-js";
 import { getLineup, getTeam, type Slot } from "../api";
 import { flags, movedFrom, slotName, swaps } from "../logic";
-import { Section, Warnings } from "../parts";
+import { Face, Section, Warnings } from "../parts";
 
 export function ThisWeek() {
   return (
@@ -14,7 +14,7 @@ export function ThisWeek() {
 const kickoff = new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
 const when = (iso: string) => {
   const t = new Date(iso);
-  return t.getFullYear() > 2000 ? kickoff.format(t) : ""; // Go sends year 1 when it doesn't know
+  return t.getFullYear() > 2000 ? kickoff.format(t).replace(/\s/g, "\u00a0") : ""; // Go sends year 1 when it doesn't know
 };
 const numbers = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 
@@ -54,10 +54,13 @@ function Lineup() {
                 <For each={changes()}>
                   {(s) => (
                     <li class="row">
+                      <Face id={s.start.id} team={s.start.team} />
                       <div class="grow">
-                        <div class="name">Start {s.start.name}</div>
+                        <div class="name">
+                          Start {s.start.name} <span class="plain">{s.start.team}</span>
+                        </div>
                         <div class="note">
-                          {s.sit ? `Sit ${s.sit.name}` : "Fills an empty slot"}
+                          {s.sit ? `Sit ${s.sit.name}${s.sit.team && `, ${s.sit.team}`}` : "Fills an empty slot"}
                           {s.sit?.injury ? ` (${s.sit.injury.toLowerCase()})` : ""}
                         </div>
                       </div>
@@ -98,6 +101,7 @@ function Spot(props: { slot: Slot; isNew: boolean; from?: string }) {
       <Show when={props.slot.player} fallback={<div class="grow warn">Nobody eligible</div>}>
         {(p) => (
           <>
+            <Face id={p().id} team={p().team} />
             <div class="grow">
               <div class="name">
                 {p().name}
@@ -136,6 +140,7 @@ function Pickups() {
       <For each={rows()} fallback={<li class="row muted">Nobody better than what you have.</li>}>
         {(r) => (
           <li class="row">
+            <Face id={r.p.id} team={r.p.team} />
             <div class="grow">
               <div class="name">
                 {r.p.name} <span class="plain">{[r.p.pos, r.p.team].filter(Boolean).join(", ")}</span>

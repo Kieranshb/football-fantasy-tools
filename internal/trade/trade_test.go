@@ -94,6 +94,46 @@ func TestJudge(t *testing.T) {
 	}
 }
 
+func TestCaution(t *testing.T) {
+	aged := func(id, pos string, value, age float64) Asset {
+		a := p(id, pos, value, 1)
+		a.Age = age
+		return a
+	}
+	for _, c := range []struct {
+		name string
+		a    Asset
+		want bool
+	}{
+		{"27", aged("x", "WR", 3000, 27), true},
+		{"26", aged("x", "RB", 3000, 26), false},
+		{"quarterbacks last longer", aged("x", "QB", 3000, 33), false},
+		{"nothing to lose", aged("x", "TE", 0, 31), false},
+		{"age unknown", aged("x", "WR", 3000, 0), false},
+	} {
+		if got := caution([]Asset{c.a}); (got != "") != c.want {
+			t.Errorf("%s: %q", c.name, got)
+		}
+	}
+
+	// It's about who I'd get, not who I'd give, in both checks and ideas.
+	l := league()
+	for i := range l.Teams[1].Assets {
+		l.Teams[1].Assets[i].Age = 28
+	}
+	me, them := l.Teams[0], l.Teams[1]
+	if got := l.Judge(me, them, me.Assets[1:2], them.Assets[1:2]).Caution; !strings.Contains(got, "WR B (age 28)") {
+		t.Errorf("getting an older receiver: %q", got)
+	}
+	if got := l.Judge(them, me, them.Assets[1:2], me.Assets[1:2]).Caution; got != "" {
+		t.Errorf("giving one away: %q", got)
+	}
+	ideas := l.Find(1, 5)
+	if len(ideas) == 0 || ideas[0].Caution == "" {
+		t.Errorf("ideas should carry it too: %+v", ideas)
+	}
+}
+
 // Two role players shouldn't buy a star just because the numbers add up.
 func TestStarPremium(t *testing.T) {
 	star, a, b := []Asset{{Value: 8000}}, Asset{Value: 4000}, Asset{Value: 4000}

@@ -85,13 +85,15 @@ func (v Values) Pick(p analysis.Pick, teams int) float64 {
 type Asset struct {
 	ID       string   `json:"id"`
 	Name     string   `json:"name"`
-	Alias    string   `json:"-"`   // "2027 1.04" for a pick whose slot is known
-	Pos      string   `json:"pos"` // "1st" and so on for picks
+	Alias    string   `json:"-"`              // "2027 1.04" for a pick whose slot is known
+	Pos      string   `json:"pos"`            // "1st" and so on for picks
+	Team     string   `json:"team,omitempty"` // in the NFL
 	Market   float64  `json:"market"`
 	Value    float64  `json:"value"`
 	Years    float64  `json:"starter_seasons_next_3"`
 	Eligible []string `json:"-"`
 	Pick     bool     `json:"pick"`
+	Age      float64  `json:"age,omitempty"`
 	Season   int      `json:"season,omitempty"`      // of a pick
 	NoRead   bool     `json:"no_forecast,omitempty"` // hasn't played this season
 }
@@ -167,6 +169,7 @@ type Trade struct {
 	MyGain    float64 `json:"my_gain"`    // starter seasons over three years
 	TheirGain float64 `json:"their_gain"` // the same for them
 	Verdict   string  `json:"verdict"`
+	Caution   string  `json:"caution,omitempty"` // who I'd get that is likely to lose value
 }
 
 // A side giving up the best piece in an uneven swap should come out ahead,
@@ -205,12 +208,34 @@ func swap(assets, out, in []Asset) []Asset {
 	return append(kept, in...)
 }
 
+// fadingAge is when running backs, receivers and tight ends start losing value
+// fast. On DynastyProcess prices from 2020 to 2026, those this old lost about 40%
+// in total over the next year; the under-25s lost about 10%.
+const fadingAge = 27
+
+// caution names the players in a side whose price is likely to drop. Those worth
+// no more than a free agent have nothing to lose.
+func caution(get []Asset) string {
+	var who []string
+	for _, a := range get {
+		if a.Value > 0 && a.Age >= fadingAge && slices.Contains([]string{"RB", "WR", "TE"}, a.Pos) {
+			who = append(who, fmt.Sprintf("%s (age %.0f)", a.Name, math.Floor(a.Age)))
+		}
+	}
+	if len(who) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%s could be hard to resell: RBs, WRs and TEs aged %d+ have lost about 40%% of their value over the next year", strings.Join(who, " and "), fadingAge)
+}
+
 // tolerance is how far apart two sides can be and still be a fair offer.
 const tolerance = 0.08
 
 // Judge scores one trade between me and them.
 func (l League) Judge(me, them Team, give, get []Asset) Trade {
-	return l.judge(me, them, give, get, l.strength(me.Assets), l.strength(them.Assets))
+	t := l.judge(me, them, give, get, l.strength(me.Assets), l.strength(them.Assets))
+	t.Caution = caution(get)
+	return t
 }
 
 func (l League) judge(me, them Team, give, get []Asset, mine, theirs float64) Trade {
@@ -286,6 +311,7 @@ func (l League) Find(meID, limit int) []Trade {
 		seen["give"+lead[0]]++
 		seen["get"+lead[1]]++
 		with[t.With]++
+		t.Caution = caution(t.Get)
 		if out = append(out, t); len(out) == limit {
 			break
 		}

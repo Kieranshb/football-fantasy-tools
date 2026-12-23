@@ -1,5 +1,6 @@
-import { type Element, Errored, For, Loading, Show } from "solid-js";
-import { sentence, tidyWarning } from "./logic";
+import { createSignal, type Element, Errored, For, Loading, Show } from "solid-js";
+import { logoURL, photoURL, sentence, tidyWarning } from "./logic";
+import { pixelate } from "./retro";
 
 /** Shows a message while its contents load, and a way to retry if they can't. */
 export function Section(props: { loading: string; children: Element }) {
@@ -28,6 +29,37 @@ export function Warnings(props: { list?: string[] }) {
         <For each={props.list}>{(w) => <li>{tidyWarning(w)}</li>}</For>
       </ul>
     </Show>
+  );
+}
+
+/**
+ * A player's photo with his NFL team's logo, as pixel art, on the corner. It's
+ * decoration, so write the name and team next to it too. Whatever is missing or
+ * won't load is left out, keeping the space so names stay in line.
+ */
+export function Face(props: { id: string; team?: string }) {
+  const [lost, setLost] = createSignal<string>();
+  const photo = () => (lost() === props.id ? undefined : photoURL(props.id));
+  return (
+    <span class={["face", { bare: !photo() }]}>
+      <Show when={photo()} keyed>
+        {(src) => <img src={src} class="photo" alt="" referrerpolicy="no-referrer" loading="lazy" onError={() => setLost(props.id)} />}
+      </Show>
+      <Show when={logoURL(props.team)} keyed>
+        {(src) => (
+          <img
+            src={src}
+            class="logo"
+            alt=""
+            crossorigin="anonymous"
+            referrerpolicy="no-referrer"
+            loading="lazy"
+            onLoad={(e) => pixelate(e.currentTarget)}
+            onError={(e) => (e.currentTarget.style.visibility = "hidden")}
+          />
+        )}
+      </Show>
+    </span>
   );
 }
 
